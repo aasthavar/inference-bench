@@ -390,19 +390,6 @@ async def benchmark(
     return result, ret
 
 
-def load_config(config_file: str):
-    # split config_file into directory and name
-    config_path, config_name = os.path.split(config_file)
-    config_name = os.path.splitext(config_name)[0]  # drop .yaml
-    
-    config_path = "../" + config_path # relative to src/
-    print(f"config_path: {config_path}")
-    
-    with initialize(config_path=config_path, version_base=None):
-        cfg = compose(config_name=config_name)
-    return cfg
-
-
 async def run_single_benchmark(args: DictConfig, concurrency: int, request_rate: float, run_dir):
     print()
     print()
@@ -468,7 +455,6 @@ async def run_single_benchmark(args: DictConfig, concurrency: int, request_rate:
 
 
 async def main(args: DictConfig, run_dir):
-    
     random.seed(args.seed)
     np.random.seed(args.seed)
 
@@ -503,6 +489,19 @@ def create_run_directory(results_dir, benchmark_config_file: str, server_config_
     return run_dir
 
 
+def load_config(config_file: str):
+    # split config_file into directory and name
+    config_path, config_name = os.path.split(config_file)
+    config_name = os.path.splitext(config_name)[0]  # drop .yaml
+    
+    config_path = "../" + config_path # relative to src/
+    print(f"config_path: {config_path}")
+    
+    with initialize(config_path=config_path, version_base=None):
+        cfg = compose(config_name=config_name)
+    return cfg
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -510,14 +509,13 @@ if __name__ == "__main__":
         type=str, 
         required=True, 
         help="Path to Hydra config yaml"
-    )
+    ) # "--config-path",  "--config-name"
     parser_args = parser.parse_args()
     
     cfg = load_config(parser_args.config)
     args = cfg.benchmark
-    # args = OmegaConf.to_container(args, resolve=True)
+    
     run_dir = create_run_directory(args.results_dir, parser_args.config, args.server_config_file)
     
-    # main(args)
     # run asyncio main
     asyncio.run(main(args, run_dir))
