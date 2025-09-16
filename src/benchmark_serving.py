@@ -3,7 +3,7 @@
 Run an async benchmark for a single experiment config.
 Usage:
   conda activate bench
-  python src/benchmark_serving.py --config-path conf --config-name vllm_llama3_1b_instruct
+  python src/benchmark_serving.py --config configs/llama/vllm_benchmark.yaml
 """
 
 import os
@@ -362,7 +362,6 @@ async def benchmark(
         metric_name: str, # E.g., "TTFT"
         metric_header: str, # E.g., "Time to First Token"
     ):
-        # This function prints and adds statistics of the specified metric.
         if metric_attribute_name not in selected_percentile_metrics:
             return
         print("{s:{c}^{n}}".format(s=metric_header, n=50, c='-'))
@@ -388,26 +387,11 @@ async def benchmark(
     return result, ret
 
 
-def load_config(config_file: str):
-    # split config_file into directory and name
-    config_path, config_name = os.path.split(config_file)
-    config_name = os.path.splitext(config_name)[0]  # drop .yaml
-    
-    config_path = "../" + config_path # relative to src/
-    print(f"config_path: {config_path}")
-    
-    with initialize(config_path=config_path, version_base=None):
-        cfg = compose(config_name=config_name)
-    return cfg
 
-# @hydra.main(version_base=None, config_path="../configs/llama", config_name="vllm_benchmark")
-def main(args: DictConfig):
-# def main(args: argparse.Namespace):
-    print("-"*10, "\n", f"args: {args}", "\n", "-"*10)
-    
-    random.seed(args.seed)
-    np.random.seed(args.seed)
-
+async def run_single_benchmark(args: DictConfig, concurrency: int, request_rate: float):
+    print(f"-"*25)
+    print(f"Running benchmark with concurrency={concurrency}, request_rate={request_rate}")
+    print(f"-"*25)
     backend = args.backend
     model_id = args.model
     tokenizer_id = args.tokenizer if args.tokenizer is not None else args.model
@@ -417,67 +401,62 @@ def main(args: DictConfig):
 
     tokenizer = get_tokenizer(tokenizer_id, trust_remote_code=args.trust_remote_code)
 
-    if args.save_results:        
-        result_file_name = f"{backend}_{args.request_rate}qps_{args.model.split('/')[-1]}_{args.num_prompts}_out{args.output_len}.txt"
-    else:
-        result_file_name = None
- 
-    print(f"creating input_requests ...")
     input_requests = sample_requests(tokenizer, args)
-    print(f"DONE creating input_requests!")
-    benchmark_result, ret = asyncio.run(
-        benchmark(
+ 
+    benchmark_result, ret = await benchmark(
             backend=backend,
             api_url=api_url,
             base_url=base_url,
             model_id=model_id,
             tokenizer=tokenizer,
             input_requests=input_requests,
-            request_rate=args.request_rate,
+            request_rate=request_rate,
             burstiness=args.burstiness,
             disable_tqdm=args.disable_tqdm,
             profile=args.profile,
-            # selected_percentile_metrics=args.percentile_metrics.split(","),
-            # selected_percentiles=[float(p) for p in args.metric_percentiles.split(",")],
             selected_percentile_metrics=args.percentile_metrics,
             selected_percentiles=args.metric_percentiles,
             ignore_eos=args.ignore_eos,
-            max_concurrency=args.max_concurrency,
-        ))
+            max_concurrency=concurrency,
+        )
 
     if args.save_results:
+
         results = {
             "backend": backend,
             "model_id": model_id,
             "tokenizer_id": tokenizer_id,
-            "num_prompts": args.num_prompts,
-            "request_rate": args.request_rate if args.request_rate < float("inf") else "inf",
             "burstiness": args.burstiness,
-            "max_concurrency": args.max_concurrency,
+            "num_prompts": args.num_prompts,
+            "max_concurrency": concurrency,
+            "request_rate": request_rate if request_rate < float("inf") else "inf",
         }
         results = {"outputs": ret, **results, **benchmark_result}
         
-        if args.result_filename:
-            result_file_name = args.result_filename
-        # if args.result_dir:
-        #     result_file_name = os.path.join(args.result_dir, result_file_name)
+        result_file_name = f"{args.result_dir}/{backend}_{args.gpu}_c{concurrency}_r{request_rate}_n{args.num_prompts}.csv"
         
-        # save to file
-        # with open(result_file_name, "w", encoding='utf-8') as outfile:
-        #     json.dump(results, outfile, indent=4)
-        
-        # flat_results = flatten_dict(results)
         file_exists = os.path.isfile(result_file_name)
-        # write or append to the CSV file
         with open(result_file_name, mode="a", newline='', encoding="utf-8") as csvfile:
             writer = csv.DictWriter(csvfile, fieldnames=results.keys())
-            # write header only if the file does not exist
             if not file_exists:
                 writer.writeheader()
-            # write the row of results
             writer.writerow(results)
-        
-        print(f"see results in file: {result_file_name}")
+        print(f"results saved to: {result_file_name}")
+
+
+async def main(args: DictConfig):
+    
+    random.seed(args.seed)
+    np.random.seed(args.seed)
+
+    if args.sweep:
+        # Iterate over all concurrency × request_rate combinations
+        for concurrency in args.concurrency_list:
+            for request_rate in args.request_rate_list:
+                await run_single_benchmark(args, concurrency, request_rate)
+    else:
+        await run_single_benchmark(args, args.max_concurrency, args.request_rate)
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
@@ -488,173 +467,10 @@ if __name__ == "__main__":
         help="Path to Hydra config yaml"
     )
     parser_args = parser.parse_args()
+    
     cfg = load_config(parser_args.config)
     args = cfg.serving
-    main(args)
-
-# if __name__ == "__main__":
-#     parser = FlexibleArgumentParser(description="Benchmark the online serving throughput.")
-#     parser.add_argument(
-#         "--backend",
-#         type=str,
-#         choices=list(ASYNC_REQUEST_FUNCS.keys()),
-#     )
-#     parser.add_argument(
-#         "--base-url",
-#         type=str,
-#         default=None,
-#         help="Server or API base url if not using http host and port.",
-#     )
-#     parser.add_argument(
-#         "--host",
-#         type=str,
-#         default="localhost"
-#     )
-#     parser.add_argument(
-#         "--port", 
-#         type=int, 
-#         default=8000
-#     )
-#     parser.add_argument(
-#         "--endpoint",
-#         type=str,
-#         default="/v1/completions",
-#         help="API endpoint.",
-#     )
-#     parser.add_argument(
-#         "--dataset-path",
-#         type=str,
-#         default="../dataset",
-#         help="Path to the dataset."
-#     )
-#     parser.add_argument(
-#         "--max-concurrency",
-#         type=int,
-#         default=None,
-#         help="Maximum number of concurrent requests. This can be used "
-#         "to help simulate an environment where a higher level component "
-#         "is enforcing a maximum number of concurrent requests. While the "
-#         "--request-rate argument controls the rate at which requests are "
-#         "initiated, this argument will control how many are actually allowed "
-#         "to execute at a time. This means that when used in combination, the "
-#         "actual request rate may be lower than specified with --request-rate, "
-#         "if the server is not processing requests fast enough to keep up.")
-#     parser.add_argument(
-#         "--model",
-#         type=str,
-#         # required=True,
-#         default="meta-llama/Llama-3.2-1B-Instruct",
-#         help="Name of the model.",
-#     )
-#     parser.add_argument(
-#         "--tokenizer",
-#         type=str,
-#         default="meta-llama/Llama-3.2-1B-Instruct",
-#         help="Name or path of the tokenizer, if not using the default tokenizer.",
-#     )
-#     parser.add_argument(
-#         "--num-prompts",
-#         type=int,
-#         default=1000,
-#         help="Number of prompts to process.",
-#     )
-#     # parser.add_argument(
-#     #     "--input-len",
-#     #     type=int,
-#     #     default=128,
-#     #     help="Number of input tokens.",
-#     # )
-#     parser.add_argument(
-#         "--output-len",
-#         type=int,
-#         default=128,
-#         help="Number of output tokens.",
-#     )
-#     parser.add_argument(
-#         "--request-rate",
-#         type=float,
-#         default=float("inf"),
-#         help="Number of requests per second. If this is inf, "
-#         "then all the requests are sent at time 0. "
-#         "Otherwise, we use Poisson process or gamma distribution "
-#         "to synthesize the request arrival times.",
-#     )
-#     parser.add_argument(
-#         "--burstiness",
-#         type=float,
-#         default=1.0,
-#         help="Burstiness factor of the request generation. "
-#         "Only take effect when request_rate is not inf. "
-#         "Default value is 1, which follows Poisson process. "
-#         "Otherwise, the request intervals follow a gamma distribution. "
-#         "A lower burstiness value (0 < burstiness < 1) results in more "
-#         "bursty requests. A higher burstiness value (burstiness > 1) "
-#         "results in a more uniform arrival of requests.",
-#     )
-#     parser.add_argument(
-#         "--seed", 
-#         type=int, 
-#         default=0
-#     )
-#     parser.add_argument(
-#         "--trust-remote-code",
-#         action="store_true",
-#         help="Trust remote code from huggingface",
-#     )
-#     parser.add_argument(
-#         "--disable-tqdm",
-#         action="store_true",
-#         help="Specify to disable tqdm progress bar.",
-#     )
-#     parser.add_argument(
-#         "--save-results",
-#         action="store_true",
-#         help="Specify to save benchmark results to a json file",
-#     )
-#     parser.add_argument(
-#         "--profile",
-#         action="store_true",
-#         help="Use Torch Profiler. The endpoint must be launched with "
-#         "VLLM_TORCH_PROFILER_DIR to enable profiler.",
-#     )
-#     parser.add_argument(
-#         "--result-dir",
-#         type=str,
-#         default=None,
-#         help="Specify directory to save benchmark json results."
-#         "If not specified, results are saved in the current directory.",
-#     )
-#     parser.add_argument(
-#         "--result-filename",
-#         type=str,
-#         default=None,
-#         help="Specify the filename to save benchmark json results."
-#         "If not specified, results will be saved in "
-#         "{backend}-{args.request_rate}qps-{base_model_id}-{current_dt}.json"
-#         " format.",
-#     )
-#     parser.add_argument(
-#         "--ignore-eos",
-#         action="store_true",
-#         help="Set ignore_eos flag when sending the benchmark request."
-#         "Warning: ignore_eos is not supported in deepspeed_mii and tgi.")
-#     parser.add_argument(
-#         "--percentile-metrics",
-#         type=str,
-#         default="e2el,ttft,tpot,itl",
-#         help="Comma-seperated list of selected metrics to report percentils. "
-#         "This argument specifies the metrics to report percentiles. "
-#         "Allowed metric names are \"ttft\", \"tpot\", \"itl\", \"e2el\". "
-#         "Default value is \"ttft,tpot,itl\".")
-#     parser.add_argument(
-#         "--metric-percentiles",
-#         type=str,
-#         default="99",
-#         help="Comma-seperated list of percentiles for selected metrics. "
-#         "To report 25-th, 50-th, and 75-th percentiles, use \"25,50,75\". "
-#         "Default value is \"99\". "
-#         "Use \"--percentile-metrics\" to select metrics.",
-#     )
-
-#     args = parser.parse_args()
-#     main(args)
+    
+    # main(args)
+    # run asyncio main
+    asyncio.run(main(args))

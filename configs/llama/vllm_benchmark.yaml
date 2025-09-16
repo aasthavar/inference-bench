@@ -1,59 +1,27 @@
 experiment:
-  name: vllm_llama3_qps20
-  description: vllm + meta-llama/Llama-3.2-1B-Instruct model, qps 20, max_new_tokens 5
-
-# backend:
-#   type: vllm
-#   url: http://localhost:8000
-#   endpoint: /v2/completions
-#   launch:
-#     enabled: true
-#     cuda_devices: "0"
-#     args:
-#       model: meta-llama/Llama-3.2-1B-Instruct
-#       port: 8000
-#       api_key: token-abc123
-#       task: generate
-#       gpu_memory_utilization: 0.95
-#       tensor_parallel_size: 1
-#       max_model_len: 512
-#       dtype: bfloat16
-#       disable_log_requests: true
-#       enable_prefix_caching: true
-#       max_num_batched_tokens: 512
-#       enable_chunked_prefill: true
-
-# benchmark:
-#   gpu: g6e
-#   concurrency: 20
-#   request_rate: 20
-#   total_requests: 1000
-#   generation:
-#     max_tokens: 5
-#     temperature: 0.1
-#     top_p: 0.9
-#     # stop: ["\nUser:", "\nAssistant:"]
-
-# dataset:
-#   choice: custom_file
-#   custom_file: /home/ubuntu/delhivery-prototype/dataset/bench-proto-dataset.json
-
-# metrics:
-#   percentiles: [25, 75, 99]
-#   fields: [ttft, e2el]
-
+  name: vllm_llama32_1b_instruct
+  description: vllm + meta-llama/Llama-3.2-1B-Instruct model
 
 serving:
   seed: 37
   model: meta-llama/Llama-3.2-1B-Instruct
   tokenizer: meta-llama/Llama-3.2-1B-Instruct
   backend: vllm
-  profile: false     # Use Torch Profiler. The endpoint must be launched with "VLLM_TORCH_PROFILER_DIR to enable profiler.
-  num_prompts: 100
+  gpu: g6e
+
   input_len: 500
   output_len: 5
-  max_concurrency: 20
-  request_rate: 20
+  num_prompts: 100
+
+  # list of concurrency & request rate values
+  sweep: true
+  concurrency_list: [10, 20, 40]
+  request_rate_list: [20, 50]
+
+  # sweep: false
+  # max_concurrency: 20
+  # request_rate: 20
+
   burstiness: 1.0
   percentile_metrics:
     - ttft
@@ -62,13 +30,16 @@ serving:
     - 25
     - 50
     - 95
+
   host: localhost
   endpoint: /v1/completions
   port: 8000
+
+  profile: false
   ignore_eos: true
   trust_remote_code: true
   disable_tqdm: False
   save_results: true
-  result_filename: /home/ubuntu/inference-bench/results/vllm_llama3_qps20.json
+  result_dir: /home/ubuntu/inference-bench/results
   dataset_path: /home/ubuntu/inference-bench/dataset/bench-proto-dataset.json
   
