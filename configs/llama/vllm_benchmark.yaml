@@ -2,7 +2,7 @@ experiment:
   name: vllm_llama32_1b_instruct
   description: vllm + meta-llama/Llama-3.2-1B-Instruct model
 
-serving:
+benchmark:
   seed: 37
   model: meta-llama/Llama-3.2-1B-Instruct
   tokenizer: meta-llama/Llama-3.2-1B-Instruct
@@ -40,6 +40,8 @@ serving:
   trust_remote_code: true
   disable_tqdm: False
   save_results: true
-  result_dir: /home/ubuntu/inference-bench/results
+  results_dir: /home/ubuntu/inference-bench/results
   dataset_path: /home/ubuntu/inference-bench/dataset/bench-proto-dataset.json
+  
+  server_config_file: /home/ubuntu/inference-bench/configs/llama/vllm_serve.yaml
   

@@ -34,6 +34,9 @@ try:
 except ImportError:
     from argparse import ArgumentParser as FlexibleArgumentParser
 
+
+import shutil
+from datetime import datetime
 import sys
 import hydra
 from hydra import initialize, compose
@@ -387,13 +390,28 @@ async def benchmark(
     return result, ret
 
 
+def load_config(config_file: str):
+    # split config_file into directory and name
+    config_path, config_name = os.path.split(config_file)
+    config_name = os.path.splitext(config_name)[0]  # drop .yaml
+    
+    config_path = "../" + config_path # relative to src/
+    print(f"config_path: {config_path}")
+    
+    with initialize(config_path=config_path, version_base=None):
+        cfg = compose(config_name=config_name)
+    return cfg
 
-async def run_single_benchmark(args: DictConfig, concurrency: int, request_rate: float):
+
+async def run_single_benchmark(args: DictConfig, concurrency: int, request_rate: float, run_dir):
+    print()
+    print()
     print(f"-"*25)
     print(f"Running benchmark with concurrency={concurrency}, request_rate={request_rate}")
     print(f"-"*25)
     backend = args.backend
     model_id = args.model
+    
     tokenizer_id = args.tokenizer if args.tokenizer is not None else args.model
 
     api_url = f"http://{args.host}:{args.port}{args.endpoint}"
@@ -433,7 +451,12 @@ async def run_single_benchmark(args: DictConfig, concurrency: int, request_rate:
         }
         results = {"outputs": ret, **results, **benchmark_result}
         
-        result_file_name = f"{args.result_dir}/{backend}_{args.gpu}_c{concurrency}_r{request_rate}_n{args.num_prompts}.csv"
+        # result_file_name = f"{args.results_dir}/{args.backend}_{args.gpu}_c{concurrency}_r{request_rate}_n{args.num_prompts}.csv"
+        
+        result_file_name = os.path.join(
+            run_dir, 
+            f"{args.backend}_{args.gpu}_c{concurrency}_r{request_rate}_n{args.num_prompts}.csv"
+        )
         
         file_exists = os.path.isfile(result_file_name)
         with open(result_file_name, mode="a", newline='', encoding="utf-8") as csvfile:
@@ -444,7 +467,7 @@ async def run_single_benchmark(args: DictConfig, concurrency: int, request_rate:
         print(f"results saved to: {result_file_name}")
 
 
-async def main(args: DictConfig):
+async def main(args: DictConfig, run_dir):
     
     random.seed(args.seed)
     np.random.seed(args.seed)
@@ -453,9 +476,31 @@ async def main(args: DictConfig):
         # Iterate over all concurrency × request_rate combinations
         for concurrency in args.concurrency_list:
             for request_rate in args.request_rate_list:
-                await run_single_benchmark(args, concurrency, request_rate)
+                await run_single_benchmark(args, concurrency, request_rate, run_dir)
     else:
-        await run_single_benchmark(args, args.max_concurrency, args.request_rate)
+        await run_single_benchmark(args, args.max_concurrency, args.request_rate, run_dir)
+
+
+def create_run_directory(results_dir, benchmark_config_file: str, server_config_file: str) -> str:
+    timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    run_dir_name = f"run_{timestamp}"
+    run_dir = os.path.join(results_dir, run_dir_name)
+    os.makedirs(run_dir, exist_ok=True)
+
+    # Copy config file
+    shutil.copy(benchmark_config_file, os.path.join(run_dir, "config.yaml"))
+    
+    # # Optionally copy benchmark script
+    # current_script = os.path.abspath(__file__)
+    # shutil.copy(current_script, os.path.join(run_dir, "benchmark_serving.py"))
+    
+    # copy server_config_file
+    shutil.copy(server_config_file, os.path.join(run_dir, "server.yaml"))
+    
+    # # Make logs folder
+    # os.makedirs(os.path.join(run_dir, "logs"), exist_ok=True)
+    
+    return run_dir
 
 
 if __name__ == "__main__":
@@ -469,8 +514,10 @@ if __name__ == "__main__":
     parser_args = parser.parse_args()
     
     cfg = load_config(parser_args.config)
-    args = cfg.serving
+    args = cfg.benchmark
+    # args = OmegaConf.to_container(args, resolve=True)
+    run_dir = create_run_directory(args.results_dir, parser_args.config, args.server_config_file)
     
     # main(args)
     # run asyncio main
-    asyncio.run(main(args))
+    asyncio.run(main(args, run_dir))
