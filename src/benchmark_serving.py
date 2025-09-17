@@ -490,11 +490,10 @@ def create_run_directory(results_dir, benchmark_config_file: str, server_config_
 
 
 def load_config(config_file: str):
-    # split config_file into directory and name
-    config_path, config_name = os.path.split(config_file)
-    config_name = os.path.splitext(config_name)[0]  # drop .yaml
+    config_path, config_name = os.path.split(config_file)  # split config_file into directory and name
+    config_name = os.path.splitext(config_name)[0]         # drop .yaml
     
-    config_path = "../" + config_path # relative to src/
+    config_path = "../" + config_path                      # relative to src/
     print(f"config_path: {config_path}")
     
     with initialize(config_path=config_path, version_base=None):
