@@ -1,0 +1,8 @@
+model_path: microsoft/Phi-4-mini-instruct
+port: 8000
+mem-fraction-static: 0.9
+tp: 1
+dp: 1
+disaggregation-mode: "null"
+trust_remote_code: false
+enable-torch-compile: true

@@ -1,0 +1,46 @@
+experiment:
+  name: sglang_gpt_oss_baseline
+  description: sglang + gpt-oss-20b model
+
+benchmark:
+  seed: 37
+  model: openai/gpt-oss-20b
+  tokenizer: openai/gpt-oss-20b
+  backend: sglang
+  gpu: g6e
+
+  input_len: 500
+  output_len: 5
+  num_prompts: 100
+
+  # list of concurrency & request rate values
+  # sweep: true
+  # concurrency_list: [10, 20, 40]
+  # request_rate_list: [20, 50]
+
+  sweep: false
+  max_concurrency: 20
+  request_rate: 20
+
+  burstiness: 1.0
+  percentile_metrics:
+    - ttft
+    - e2el
+  metric_percentiles: 
+    - 25
+    - 50
+    - 95
+
+  host: localhost
+  endpoint: /v1/completions
+  port: 8000
+
+  profile: false
+  ignore_eos: true
+  trust_remote_code: true
+  disable_tqdm: False
+  save_results: true
+  results_dir: /home/ubuntu/inference-bench/results
+  dataset_path: /home/ubuntu/inference-bench/dataset/bench-proto-dataset.json
+  
+  server_config_file: /home/ubuntu/inference-bench/configs/gpt/sglang_serve.yaml
