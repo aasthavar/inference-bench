@@ -1,0 +1,13 @@
+docker:
+  image: nvcr.io/nvidia/tensorrt-llm/release
+  shm_size: 2g
+
+model: meta-llama/Llama-3.2-1B-Instruct
+
+server:
+  port: 8000
+  # host: localhost
+  # tp_size: 1
+  # pp_size: 1
+  # ep_size: 1
+

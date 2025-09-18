@@ -3,7 +3,7 @@ commands:
 ```bash
 conda activate bench
 
-
+export OPENAI_API_KEY=token-abc123
 sh scripts/install_deps.sh
 
 # with vllm
@@ -13,6 +13,31 @@ python src/benchmark_serving.py --config configs/llama/vllm_benchmark.yaml
 # with sglang
 python scripts/launch_sglang_server.py --config configs/llama/sglang_serve.yaml
 python src/benchmark_serving.py --config configs/llama/sglang_benchmark.yaml
+
+# with trtllm
+# setup commands in ixigo-prototype/docs/2_build-trtllm-container.md
+docker run --rm -it \
+  --net host \
+  --shm-size=2g \
+  --ulimit memlock=-1 \
+  --ulimit stack=67108864 \
+  --gpus=all \
+  -p 8000:8000 \
+  nvcr.io/nvidia/tensorrt-llm/release
+
+huggingface-cli login --token ${HF_TOKEN}
+trtllm-serve serve meta-llama/Llama-3.2-1B-Instruct --port 8000
+
+huggingface-cli login --token your_hf_token 
+# may need to install flashinfer: 025-09-18 17:53:38,404 - INFO - flashinfer.jit: Prebuilt kernels not found, using JIT backend
+
+export HF_TOKEN=your_hf_token
+python scripts/launch_trtllm_server.py --config configs/llama/trtllm_serve.yaml
+
+python src/benchmark_serving.py --config configs/llama/trtllm_benchmark.yaml
+
+python scripts/stop_trtllm_server.py
+
 ```
 
 hit endpoint:
@@ -26,7 +51,7 @@ curl http://localhost:8000/v1/completions \
         "max_tokens": 5
     }'| jq
 ```
-Notes:
+# Notes
 
 benchmarking script: add warmup, requests-queue, 
 
@@ -90,24 +115,44 @@ optimizations:
 
 
 
+metrics:
+- request throughput (req/s)
+- Input token throughput (tok/s)
+- Output token throughput (tok/s)
+- Total token throughput (tok/s)
+- Concurrency: aggregate time of all requests divided by wall time
+- End-to-End Latency (ms): mean/median/std/p99 per-request total latency
+- Time to First Token (TTFT, ms): mean/median/std/p99 for streaming mode
+- Inter-Token Latency (ITL, ms): mean/median/std/p95/p99/max between tokens
+- TPOT (ms): Token processing time after first token, i.e., (latency - ttft)/(tokens-1)
+- Accept length (sglang-only, if available): speculative decoding accept length
 
-    Request throughput (req/s)
 
-    Input token throughput (tok/s)
+tensorrtllm runtime optimizations:
+- cuda graphs
+- overlap scheduler
+- speculative decoding
 
-    Output token throughput (tok/s)
 
-    Total token throughput (tok/s)
+prepare dataset: https://nvidia.github.io/TensorRT-LLM/developer-guide/perf-analysis.html
+# Prepare dataset for the benchmark
+python3 benchmarks/cpp/prepare_dataset.py \
+    --tokenizer=${MODEL_PATH} \
+    --stdout token-norm-dist --num-requests=${NUM_SAMPLES} \
+    --input-mean=1000 --output-mean=1000 --input-stdev=0 --output-stdev=0 > /tmp/dataset.txt
 
-    Concurrency: aggregate time of all requests divided by wall time
 
-    End-to-End Latency (ms): mean/median/std/p99 per-request total latency
+# Thoughts
+benchmarking capabiliteis:
+- diversity of workloads: chatbot, coding, doc processing
+- sweep mode -> find best throughput/latency for a given backend+gpu+optimization
+- 
 
-    Time to First Token (TTFT, ms): mean/median/std/p99 for streaming mode
-
-    Inter-Token Latency (ITL, ms): mean/median/std/p95/p99/max between tokens
-
-    TPOT (ms): Token processing time after first token, i.e., (latency - ttft)/(tokens-1)
-
-    Accept length (sglang-only, if available): speculative decoding accept length
-
+tasks:
+- add trtllm serving backedn
+- add bring your own dataset: support for diverse workloads + prompt setup
+- add goodput metric: improve benchmarking sript, inspiration: https://github.com/NVIDIA/TensorRT-LLM/blob/main/tensorrt_llm/serve/scripts/benchmark_serving.py
+- 
+- deploy in hardware: L40S, A100, A10G, H100
+- work on optimizations: backend-specific + general
+- demonstrate optimization for a real-usecase: top models in SLM for latency-sensitive usecase

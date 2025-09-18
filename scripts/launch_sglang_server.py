@@ -26,13 +26,13 @@ def load_config(config_file: str):
     return cfg
 
 def dict_to_argv(args):
-        argv = []
-        for key, value in args.items():
-            arg_name = f"--{key.replace('_', '-')}" # replace underscores with dashes for CLI convention
-            if type(value) is not bool:
-                argv.append(arg_name)
-                argv.append(str(value))
-        return argv
+    argv = []
+    for key, value in args.items():
+        arg_name = f"--{key.replace('_', '-')}" # replace underscores with dashes for CLI convention
+        if type(value) is not bool:
+            argv.append(arg_name)
+            argv.append(str(value))
+    return argv
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
