@@ -21,7 +21,6 @@ TODOs:
 import os
 import json
 import random
-import logging
 import requests
 from dataclasses import dataclass
 from abc import ABC, abstractmethod
@@ -36,7 +35,7 @@ from typing import (
 from datasets import load_dataset
 from transformers import PreTrainedTokenizerBase
 
-logger = logging.getLogger(__name__)
+from utils import logger
 
 # TODO: read from config file or initilize project level
 MIN_PROMPT_LEN = 4       # min tokens for input prompt

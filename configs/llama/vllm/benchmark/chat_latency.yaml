@@ -51,4 +51,4 @@ benchmark:
   dataset_prompt_key: text
   dataset_path: OpenAssistant/oasst2
   
-  server_config_file: /home/ubuntu/inference-bench/configs/llama/vllm/baseline.yaml
+  server_config_file: /home/ubuntu/inference-bench/configs/llama/vllm/serve/baseline.yaml

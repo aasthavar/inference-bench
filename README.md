@@ -7,12 +7,11 @@ export OPENAI_API_KEY=token-abc123
 sh scripts/install_deps.sh
 
 # with vllm
-vllm serve --config configs/llama/vllm_serve.yaml
-python src/benchmark_serving.py --config configs/llama/vllm_benchmark.yaml
+vllm serve --config configs/llama/vllm/serve/baseline.yaml
 
 python src/benchmark_serving.py \
---config-path ../configs/llama \
---config-name vllm_benchmark.yaml
+--config-path ../configs/llama/vllm/benchmark \
+--config-name instruct_latency.yaml
 
 
 # with sglang

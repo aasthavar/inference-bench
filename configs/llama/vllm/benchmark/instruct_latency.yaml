@@ -39,6 +39,7 @@ benchmark:
   ignore_eos: true
   trust_remote_code: true
   disable_tqdm: False
+  
   save_results: true
   results_dir: /home/ubuntu/inference-bench/results
   
@@ -51,5 +52,5 @@ benchmark:
   # dataset_prompt_key: text
   # dataset_path: OpenAssistant/oasst2
   
-  server_config_file: /home/ubuntu/inference-bench/configs/llama/vllm/baseline.yaml
+  server_config_file: /home/ubuntu/inference-bench/configs/llama/vllm/serve/baseline.yaml
   

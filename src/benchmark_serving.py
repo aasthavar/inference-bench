@@ -52,9 +52,8 @@ import hydra
 from hydra import initialize, compose
 from omegaconf import DictConfig, OmegaConf
 from dataset_factory import get_input_requests, SampleRequest
-
-import logging
-logger = logging.getLogger(__name__)
+from pathlib import Path
+from utils import logger
 
 @dataclass
 class BenchmarkMetrics:
@@ -493,31 +492,39 @@ async def main(args: DictConfig, run_dir):
     
 #     # run asyncio main
 #     asyncio.run(main(args, run_dir))
-    
+
     
 def create_run_directory(
     results_dir: str, 
-    benchmark_config_file: str, 
-    server_config_file: str
+    config_path: str,   # e.g., "../configs/llama/vllm/benchmark"
+    config_name: str,   # e.g., "instruct_throughput.yaml"
+    server_config_file: str  # e.g., "~/inference-bench/configs/llama/vllm/serve/baseline.yaml"
 ) -> str:
-    timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    run_dir_name = f"run_{timestamp}"
-    run_dir = os.path.join(results_dir, run_dir_name)
-    os.makedirs(run_dir, exist_ok=True)
-
-    # Copy config file
-    shutil.copy(benchmark_config_file, os.path.join(run_dir, "config.yaml"))
+    path_parts = Path(config_path).parts  # tuple of path components
+    try:
+        model = path_parts[-3]      # e.g., llama, phi
+        backend = path_parts[-2]    # e.g., vllm, sglang
+        preset_type = path_parts[-1]  # either "serve" or "benchmark"
+    except IndexError:
+        raise ValueError(f"Unexpected config path structure: {config_path}")
+    benchmark_preset = Path(config_name).stem  # e.g., instruct_throughput
+    serve_preset = Path(server_config_file).stem  # e.g., baseline
     
-    # # Optionally copy benchmark script
+    timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    run_dir_name = f"{model}_{backend}_{serve_preset}_{benchmark_preset}_{timestamp}"
+    run_dir = os.path.join(results_dir, run_dir_name)
+    
+    config_path = config_path.lstrip("../")
+    benchmark_config_file = f"{config_path}/{config_name}"
+    server_config_file = os.path.abspath(server_config_file)
+    
+    os.makedirs(run_dir, exist_ok=True)
+    shutil.copy(benchmark_config_file, os.path.join(run_dir, "benchmark.yaml"))
+    shutil.copy(server_config_file, os.path.join(run_dir, "serve.yaml"))
+    
     # current_script = os.path.abspath(__file__)
     # shutil.copy(current_script, os.path.join(run_dir, "benchmark_serving.py"))
-    
-    # copy server_config_file
-    shutil.copy(server_config_file, os.path.join(run_dir, "server.yaml"))
-    
-    # # Make logs folder
     # os.makedirs(os.path.join(run_dir, "logs"), exist_ok=True)
-    
     return run_dir
 
 
@@ -555,8 +562,15 @@ if __name__ == "__main__":
         config_name=parser_args.config_name
     )
     args = cfg.benchmark
-    print(args)
-    # run_dir = create_run_directory(args.results_dir, parser_args.config, args.server_config_file)
+    logger.info(f"benchmark args: {args}")
     
-    # run asyncio main
+    # run_dir = create_run_directory(
+    #     results_dir=args.results_dir, 
+    #     config_path=parser_args.config_path,
+    #     config_name=parser_args.config_name,
+    #     server_config_file=args.server_config_file
+    # )
+    # logger.info(f"run_dir: {run_dir}")
+    
+    # # run asyncio main
     # asyncio.run(main(args, run_dir))

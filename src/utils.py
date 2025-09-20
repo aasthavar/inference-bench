@@ -1,6 +1,22 @@
 import os
 import json
 import requests
+import logging
+from typing import Optional
+
+# import warnings
+# warnings.filterwarnings(
+#     "ignore",
+#     # category=FutureWarning,
+# )
+
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)  # ensure info-level messages are captured
+handler = logging.StreamHandler()
+formatter = logging.Formatter("[%(levelname)s] %(name)s : L%(lineno)d: %(message)s")
+handler.setFormatter(formatter)
+logger.addHandler(handler)
+logger.propagate = False
 
 
 def is_file_valid_json(path) -> bool:
