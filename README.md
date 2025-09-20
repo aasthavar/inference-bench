@@ -10,6 +10,11 @@ sh scripts/install_deps.sh
 vllm serve --config configs/llama/vllm_serve.yaml
 python src/benchmark_serving.py --config configs/llama/vllm_benchmark.yaml
 
+python src/benchmark_serving.py \
+--config-path ../configs/llama \
+--config-name vllm_benchmark.yaml
+
+
 # with sglang
 python scripts/launch_sglang_server.py --config configs/llama/sglang_serve.yaml
 python src/benchmark_serving.py --config configs/llama/sglang_benchmark.yaml
@@ -142,6 +147,26 @@ python3 benchmarks/cpp/prepare_dataset.py \
     --input-mean=1000 --output-mean=1000 --input-stdev=0 --output-stdev=0 > /tmp/dataset.txt
 
 
+
+```bash
+configs/
+ └── llama/
+     └── vllm/
+         ├── serve/
+         │   ├── baseline.yaml
+         │   ├── tp_2.yaml
+         │   ├── tp_4.yaml
+         │   ├── batching_128.yaml
+         │   ├── long_seq.yaml
+         │   └── high_mem.yaml
+         └── benchmark/
+             ├── instruct_throughput.yaml
+             ├── instruct_latency.yaml
+             ├── chat_latency.yaml
+             └── mixed_load.yaml
+
+```
+
 # Thoughts
 benchmarking capabiliteis:
 - diversity of workloads: chatbot, coding, doc processing
@@ -158,3 +183,4 @@ tasks:
 - work on optimizations
     - backend-specific + general
     - demonstrate: top models in SLM for latency-sensitive usecase
+

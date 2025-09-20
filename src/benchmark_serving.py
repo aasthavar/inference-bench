@@ -9,6 +9,8 @@ Usage:
 """
 
 TODOs:
+- name runs meaningfully
+- get gpu utilzation stats, memory, latency and throughput per run
 - add additional-sampling-params
 - capture input token distribution - save this in results, and control input tokens:  tokens (mean, std)
 
@@ -440,7 +442,64 @@ async def main(args: DictConfig, run_dir):
         await run_single_benchmark(args, args.max_concurrency, args.request_rate, run_dir)
 
 
-def create_run_directory(results_dir, benchmark_config_file: str, server_config_file: str) -> str:
+# def create_run_directory(results_dir, benchmark_config_file: str, server_config_file: str) -> str:
+#     timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+#     run_dir_name = f"run_{timestamp}"
+#     run_dir = os.path.join(results_dir, run_dir_name)
+#     os.makedirs(run_dir, exist_ok=True)
+
+#     # Copy config file
+#     shutil.copy(benchmark_config_file, os.path.join(run_dir, "config.yaml"))
+    
+#     # # Optionally copy benchmark script
+#     # current_script = os.path.abspath(__file__)
+#     # shutil.copy(current_script, os.path.join(run_dir, "benchmark_serving.py"))
+    
+#     # copy server_config_file
+#     shutil.copy(server_config_file, os.path.join(run_dir, "server.yaml"))
+    
+#     # # Make logs folder
+#     # os.makedirs(os.path.join(run_dir, "logs"), exist_ok=True)
+    
+#     return run_dir
+
+
+# def load_config(config_file: str):
+#     config_path, config_name = os.path.split(config_file)  # split config_file into directory and name
+#     config_name = os.path.splitext(config_name)[0]         # drop .yaml
+    
+#     config_path = "../" + config_path                      # relative to src/
+#     logger.info(f"config_path: {config_path}")
+    
+#     with initialize(config_path=config_path, version_base=None):
+#         cfg = compose(config_name=config_name)
+#     return cfg
+
+
+# if __name__ == "__main__":
+#     parser = argparse.ArgumentParser()
+#     parser.add_argument(
+#         "--config", 
+#         type=str, 
+#         required=True, 
+#         help="Path to Hydra config yaml"
+#     ) # "--config-path",  "--config-name"
+#     parser_args = parser.parse_args()
+    
+#     cfg = load_config(parser_args.config)
+#     args = cfg.benchmark
+    
+#     run_dir = create_run_directory(args.results_dir, parser_args.config, args.server_config_file)
+    
+#     # run asyncio main
+#     asyncio.run(main(args, run_dir))
+    
+    
+def create_run_directory(
+    results_dir: str, 
+    benchmark_config_file: str, 
+    server_config_file: str
+) -> str:
     timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     run_dir_name = f"run_{timestamp}"
     run_dir = os.path.join(results_dir, run_dir_name)
@@ -462,12 +521,12 @@ def create_run_directory(results_dir, benchmark_config_file: str, server_config_
     return run_dir
 
 
-def load_config(config_file: str):
-    config_path, config_name = os.path.split(config_file)  # split config_file into directory and name
-    config_name = os.path.splitext(config_name)[0]         # drop .yaml
-    
-    config_path = "../" + config_path                      # relative to src/
+def load_config(
+    config_path: str,
+    config_name: str
+):  
     logger.info(f"config_path: {config_path}")
+    logger.info(f"config_name: {config_name}")
     
     with initialize(config_path=config_path, version_base=None):
         cfg = compose(config_name=config_name)
@@ -477,17 +536,27 @@ def load_config(config_file: str):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--config", 
+        "--config-path",  # relative to src/ -> needed for hydra initialize
         type=str, 
         required=True, 
-        help="Path to Hydra config yaml"
-    ) # "--config-path",  "--config-name"
+        help="hydra config file path"
+    )
+    parser.add_argument(
+        "--config-name", 
+        type=str, 
+        required=True, 
+        help="config file name"
+    )    
+
     parser_args = parser.parse_args()
     
-    cfg = load_config(parser_args.config)
+    cfg = load_config(
+        config_path=parser_args.config_path, 
+        config_name=parser_args.config_name
+    )
     args = cfg.benchmark
-    
-    run_dir = create_run_directory(args.results_dir, parser_args.config, args.server_config_file)
+    print(args)
+    # run_dir = create_run_directory(args.results_dir, parser_args.config, args.server_config_file)
     
     # run asyncio main
-    asyncio.run(main(args, run_dir))
+    # asyncio.run(main(args, run_dir))
