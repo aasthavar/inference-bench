@@ -8,12 +8,14 @@ Adopted from:
 Current:
 - dataset from local path
 - support for single-instruction and conversations dataset
+- dataset from local path and HD id
 
 TODOs:
-- dataset from local path and HD id
 - support for multi-lora
 - modality support: images, videos
+- add random dataset
 - bring your own system prompt
+
 """
 
 import os
@@ -186,6 +188,21 @@ class LocalDataset(BenchmarkDataset):
         )
         return samples
 
+
+class RandomDataset(BenchmarkDataset):
+    def __init__(self):
+        pass
+    
+    def load_data(self):
+        pass
+    
+    def sample(
+        self, 
+        tokenizer: PreTrainedTokenizerBase, 
+        num_requests: int,
+    ) -> List[SampleRequest]:
+        pass
+    
 
 class HuggingFaceDataset(BenchmarkDataset):
     def __init__(

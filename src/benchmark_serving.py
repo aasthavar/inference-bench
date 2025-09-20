@@ -6,6 +6,14 @@ Usage:
   python src/benchmark_serving.py --config configs/llama/vllm_benchmark.yaml
 """
 
+"""
+
+TODOs:
+- add additional-sampling-params
+- capture input token distribution - save this in results, and control input tokens:  tokens (mean, std)
+
+"""
+
 import os
 import argparse
 import asyncio
