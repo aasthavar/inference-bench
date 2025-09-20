@@ -7,9 +7,10 @@ Usage:
 """
 
 """
+Current:
+- name runs meaningfully
 
 TODOs:
-- name runs meaningfully
 - get gpu utilzation stats, memory, latency and throughput per run
 - add additional-sampling-params
 - capture input token distribution - save this in results, and control input tokens:  tokens (mean, std)
