@@ -41,6 +41,14 @@ benchmark:
   disable_tqdm: False
   save_results: true
   results_dir: /home/ubuntu/inference-bench/results
-  dataset_path: /home/ubuntu/inference-bench/dataset/bench-proto-dataset.json
+  
+  # dataset_source: local
+  # dataset_type: instruct # options: instruct/conversation
+  # dataset_path: /home/ubuntu/inference-bench/dataset/bench-proto-dataset.json
+
+  dataset_source: hf
+  dataset_split: train
+  dataset_prompt_key: text
+  dataset_path: OpenAssistant/oasst2
   
   server_config_file: /home/ubuntu/inference-bench/configs/gpt/sglang_serve.yaml

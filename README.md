@@ -1,7 +1,7 @@
 
 commands:
 ```bash
-conda activate bench
+conda activate bench && cd inference-bench/
 
 export OPENAI_API_KEY=token-abc123
 sh scripts/install_deps.sh
@@ -151,8 +151,10 @@ benchmarking capabiliteis:
 tasks:
 - add trtllm serving backedn
 - add bring your own dataset: support for diverse workloads + prompt setup
-- add goodput metric: improve benchmarking sript, inspiration: https://github.com/NVIDIA/TensorRT-LLM/blob/main/tensorrt_llm/serve/scripts/benchmark_serving.py
+- add goodput metric: improve benchmarking sript
+    - inspiration: https://github.com/NVIDIA/TensorRT-LLM/blob/main/tensorrt_llm/serve/scripts/benchmark_serving.py
 - 
 - deploy in hardware: L40S, A100, A10G, H100
-- work on optimizations: backend-specific + general
-- demonstrate optimization for a real-usecase: top models in SLM for latency-sensitive usecase
+- work on optimizations
+    - backend-specific + general
+    - demonstrate: top models in SLM for latency-sensitive usecase

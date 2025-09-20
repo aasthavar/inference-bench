@@ -30,8 +30,7 @@ class RequestFuncOutput:
     success: bool = False
     latency: float = 0.0
     ttft: float = 0.0  # Time to first token
-    itl: List[float] = field(
-        default_factory=list)  # List of inter-token latencies
+    itl: List[float] = field(default_factory=list)  # List of inter-token latencies
     prompt_len: int = 0
     error: str = ""
 
@@ -140,9 +139,10 @@ async def async_request_trt_llm(
                         if not chunk_bytes:
                             continue
 
-                        chunk = remove_prefix(chunk_bytes.decode("utf-8"),
-                                              "data:")
-
+                        chunk = remove_prefix(
+                            chunk_bytes.decode("utf-8"),
+                            "data:"
+                        )
                         data = json.loads(chunk)
                         output.generated_text += data["text_output"]
                         timestamp = time.perf_counter()
@@ -150,17 +150,12 @@ async def async_request_trt_llm(
                         if ttft == 0.0:
                             ttft = time.perf_counter() - st
                             output.ttft = ttft
-
                         # Decoding phase
                         else:
-                            output.itl.append(timestamp -
-                                              most_recent_timestamp)
-
+                            output.itl.append(timestamp - most_recent_timestamp)
                         most_recent_timestamp = timestamp
-
                     output.latency = most_recent_timestamp - st
                     output.success = True
-
                 else:
                     output.error = response.reason or ""
                     output.success = False
@@ -191,8 +186,7 @@ async def async_request_deepspeed_mii(
         output = RequestFuncOutput()
         output.prompt_len = request_func_input.prompt_len
 
-        # NOTE: DeepSpeed-MII doesn't support streaming as of Jan 28 2024,
-        # will use 0 as placeholder.
+        # NOTE: DeepSpeed-MII doesn't support streaming as of Jan 28 2024, will use 0 as placeholder.
         # See https://github.com/microsoft/DeepSpeed-MII/pull/311
         output.ttft = 0
 
@@ -414,14 +408,14 @@ def get_tokenizer(
 
 
 ASYNC_REQUEST_FUNCS = {
-    "tgi": async_request_tgi,
     "vllm": async_request_openai_completions,
     "sglang": async_request_openai_completions,
-    "trtllm": async_request_openai_completions,
-    "lmdeploy": async_request_openai_completions,
-    "deepspeed-mii": async_request_deepspeed_mii,
-    "openai": async_request_openai_completions,
-    "openai-chat": async_request_openai_chat_completions,
-    "tensorrt-llm": async_request_trt_llm, # legacy #TODO: remove later
-    "scalellm": async_request_openai_completions,
+    "trtllm": async_request_openai_completions, # this is for openai compatible server
+    # "tgi": async_request_tgi,
+    # "lmdeploy": async_request_openai_completions,
+    # "deepspeed-mii": async_request_deepspeed_mii,
+    # "openai": async_request_openai_completions,
+    # "openai-chat": async_request_openai_chat_completions,
+    # "tensorrt-llm": async_request_trt_llm,  # this is for triton + trtllm
+    # "scalellm": async_request_openai_completions,
 }

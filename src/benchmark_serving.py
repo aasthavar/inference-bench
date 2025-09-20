@@ -41,6 +41,7 @@ import sys
 import hydra
 from hydra import initialize, compose
 from omegaconf import DictConfig, OmegaConf
+from dataset_factory import get_input_requests, SampleRequest
 
 MILLISECONDS_TO_SECONDS_CONVERSION = 1000
 
@@ -71,39 +72,18 @@ class BenchmarkMetrics:
     percentiles_e2el_ms: List[Tuple[float, float]]
 
 
-@dataclasses.dataclass
-class SampleRequest:
-    """A class representing a single inference request for benchmarking.
+# @dataclasses.dataclass
+# class SampleRequest:
+#     """A class representing a single inference request for benchmarking.
     
-    Attributes:
-        prompt: The input text prompt for the model.
-        prompt_len: The length of the prompt in tokens.
-        expected_output_len: The expected length of the output in tokens.
-    """
-    prompt: str
-    prompt_len: int
-    expected_output_len: int
-
-
-def sample_requests(
-    tokenizer: PreTrainedTokenizerBase, 
-    args: argparse.Namespace
-) -> List[SampleRequest]:
-    with open(args.dataset_path, "r", encoding="utf-8") as file:
-        data = json.load(file)
-    prompts = data.get("prompts", [])
-
-    input_requests = []
-    sampled_prompts = random.sample(prompts, args.num_prompts)
-    for prompt in sampled_prompts:
-        input_requests.append(
-            SampleRequest(
-                prompt=prompt["text"], 
-                prompt_len=prompt["token_count"],
-                expected_output_len=args.output_len
-            )
-        )    
-    return input_requests
+#     Attributes:
+#         prompt: The input text prompt for the model.
+#         prompt_len: The length of the prompt in tokens.
+#         expected_output_len: The expected length of the output in tokens.
+#     """
+#     prompt: str
+#     prompt_len: int
+#     expected_output_len: int
 
 
 async def get_request(
@@ -347,7 +327,7 @@ async def benchmark(
         "output_throughput": metrics.output_throughput,
         "total_token_throughput": metrics.total_token_throughput,
         "ttft_description": pd.Series([output.ttft for output in outputs]).describe().to_dict(),
-        "tpot_description": pd.Series([output.tpot for output in outputs]).describe().to_dict(),
+        # "tpot_description": pd.Series([output.tpot for output in outputs]).describe().to_dict(),
         "input_lens": [output.prompt_len for output in outputs],
         "output_lens": actual_output_lens,
         "ttfts": [output.ttft for output in outputs],
@@ -406,7 +386,7 @@ async def run_single_benchmark(args: DictConfig, concurrency: int, request_rate:
 
     tokenizer = get_tokenizer(tokenizer_id, trust_remote_code=args.trust_remote_code)
 
-    input_requests = sample_requests(tokenizer, args)
+    input_requests = get_input_requests(args=args, tokenizer=tokenizer)
  
     benchmark_result, ret = await benchmark(
             backend=backend,
