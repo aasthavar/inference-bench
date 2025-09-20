@@ -43,7 +43,8 @@ from hydra import initialize, compose
 from omegaconf import DictConfig, OmegaConf
 from dataset_factory import get_input_requests, SampleRequest
 
-MILLISECONDS_TO_SECONDS_CONVERSION = 1000
+import logging
+logger = logging.getLogger(__name__)
 
 @dataclass
 class BenchmarkMetrics:
@@ -202,7 +203,7 @@ async def benchmark(
     else:
         raise ValueError(f"Unknown backend: {backend}")
 
-    print("starting initial single prompt test run...")
+    logger.info("starting initial single prompt test run...")
     test_request = input_requests[0]
     test_input = RequestFuncInput(
         model=model_id,
@@ -217,10 +218,10 @@ async def benchmark(
             "Initial test run failed - Please make sure benchmark arguments "
             f"are correctly specified. Error: {test_output.error}")
     else:
-        print("Initial test run completed. Starting main benchmark run...")
+        logger.info("Initial test run completed. Starting main benchmark run...")
 
     if profile:
-        print("starting profiler...")
+        logger.info("starting profiler...")
         profile_input = RequestFuncInput(
             model=model_id,
             prompt=test_request.prompt,
@@ -231,16 +232,16 @@ async def benchmark(
         )
         profile_output = await request_func(request_func_input=profile_input)
         if profile_output.success:
-            print("profiler started")
+            logger.info("profiler started")
 
     if burstiness == 1.0:
         distribution = "poisson process"
     else:
         distribution = "gamma distribution"
 
-    print(f"Traffic request rate: {request_rate}")
-    print(f"Burstiness factor: {burstiness} ({distribution})")
-    print(f"Maximum request concurrency: {max_concurrency}")
+    logger.info(f"Traffic request rate: {request_rate}")
+    logger.info(f"Burstiness factor: {burstiness} ({distribution})")
+    logger.info(f"Maximum request concurrency: {max_concurrency}")
 
     pbar = None if disable_tqdm else tqdm(total=len(input_requests))
 
@@ -270,7 +271,7 @@ async def benchmark(
     outputs: List[RequestFuncOutput] = await asyncio.gather(*tasks)
 
     if profile:
-        print("stopping profiler...")
+        logger.info("stopping profiler...")
         profile_input = RequestFuncInput(
             model=model_id,
             prompt=test_request.prompt,
@@ -280,7 +281,7 @@ async def benchmark(
         )
         profile_output = await request_func(request_func_input=profile_input)
         if profile_output.success:
-            print("profiler stopped")
+            logger.info("profiler stopped")
 
     if pbar is not None:
         pbar.close()
@@ -358,11 +359,8 @@ async def benchmark(
 
 
 async def run_single_benchmark(args: DictConfig, concurrency: int, request_rate: float, run_dir):
-    print()
-    print()
-    print(f"-"*25)
-    print(f"Running benchmark with concurrency={concurrency}, request_rate={request_rate}")
-    print(f"-"*25)
+    logger.info(f"\nRunning benchmark with concurrency={concurrency}, request_rate={request_rate}")
+
     backend = args.backend
     model_id = args.model
     
@@ -461,7 +459,7 @@ def load_config(config_file: str):
     config_name = os.path.splitext(config_name)[0]         # drop .yaml
     
     config_path = "../" + config_path                      # relative to src/
-    print(f"config_path: {config_path}")
+    logger.info(f"config_path: {config_path}")
     
     with initialize(config_path=config_path, version_base=None):
         cfg = compose(config_name=config_name)

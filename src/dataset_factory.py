@@ -1,4 +1,10 @@
 """
+Adopted from:
+- https://github.com/NVIDIA/TensorRT-LLM/blob/2e317a7db60ec34305ebff3b69305b0733dd8f86/tensorrt_llm/serve/scripts/benchmark_dataset.py
+- https://github.com/vllm-project/vllm/blob/200bbf92e8861e2458a6f90bca73f40cc3b1ad1f/benchmarks/benchmark_dataset.py#L586
+"""
+
+"""
 Current:
 - dataset from local path
 - support for single-instruction and conversations dataset
@@ -150,8 +156,7 @@ class LocalDataset(BenchmarkDataset):
             
             if self.dataset_type == "instruct":
                 prompt = entry["text"]
-                # TODO: temporary - this is for testing the availanle dataset
-                # prompt_len = entry["token_count"]
+                # prompt_len = entry["token_count"] # TODO: temporary - this is for testing the availanle dataset
                 prompt_len = len(tokenizer(prompt).input_ids)
                 expected_output_len = output_len
             elif self.dataset_type == "conversation":
@@ -246,13 +251,6 @@ def get_input_requests(args, tokenizer):
     if args.dataset_source is None:
         raise ValueError("Please specify '--dataset-source' and the corresponding '--dataset-path'")
     
-    # if args.dataset_name == "instruct":
-    #     dataset = InstructionDataset(dataset_path=args.dataset_path)
-    # elif args.dataset_name == "conversation":
-    #     dataset = ConversationDataset(dataset_path=args.dataset_path)
-    # else:
-    #     raise ValueError("Valid options for `--dataset_name` are: instruct, conversation")
-    
     if args.dataset_source == "local":
         dataset = LocalDataset(
             dataset_path=args.dataset_path,
@@ -277,5 +275,5 @@ def get_input_requests(args, tokenizer):
     return input_requests
 
 
-ds = load_dataset("OpenAssistant/oasst2", split="train")
-print(len(ds))
+# ds = load_dataset("OpenAssistant/oasst2", split="train")
+# print(len(ds))
