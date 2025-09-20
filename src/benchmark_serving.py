@@ -72,20 +72,6 @@ class BenchmarkMetrics:
     percentiles_e2el_ms: List[Tuple[float, float]]
 
 
-# @dataclasses.dataclass
-# class SampleRequest:
-#     """A class representing a single inference request for benchmarking.
-    
-#     Attributes:
-#         prompt: The input text prompt for the model.
-#         prompt_len: The length of the prompt in tokens.
-#         expected_output_len: The expected length of the output in tokens.
-#     """
-#     prompt: str
-#     prompt_len: int
-#     expected_output_len: int
-
-
 async def get_request(
     input_requests: List[SampleRequest],
     request_rate: float,
@@ -161,6 +147,7 @@ def calculate_metrics(
             completed += 1
         else:
             actual_output_lens.append(0)
+            outputs[i].tpot = 0
 
     if completed == 0:
         warnings.warn("All requests failed. This is likely due to a misconfiguration on the benchmark arguments.", stacklevel=2)
@@ -327,7 +314,7 @@ async def benchmark(
         "output_throughput": metrics.output_throughput,
         "total_token_throughput": metrics.total_token_throughput,
         "ttft_description": pd.Series([output.ttft for output in outputs]).describe().to_dict(),
-        # "tpot_description": pd.Series([output.tpot for output in outputs]).describe().to_dict(),
+        "tpot_description": pd.Series([output.tpot for output in outputs]).describe().to_dict(),
         "input_lens": [output.prompt_len for output in outputs],
         "output_lens": actual_output_lens,
         "ttfts": [output.ttft for output in outputs],
