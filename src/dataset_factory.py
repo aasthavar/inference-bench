@@ -4,20 +4,6 @@ Adopted from:
 - https://github.com/vllm-project/vllm/blob/200bbf92e8861e2458a6f90bca73f40cc3b1ad1f/benchmarks/benchmark_dataset.py#L586
 """
 
-"""
-Current:
-- dataset from local path
-- support for single-instruction and conversations dataset
-- dataset from local path and HD id
-
-TODOs:
-- support for multi-lora
-- modality support: images, videos
-- add random dataset
-- bring your own system prompt
-
-"""
-
 import os
 import json
 import random
