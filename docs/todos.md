@@ -12,16 +12,24 @@
 
 **TODOs:**
 
-- capture gpu utilzation stats, memory, latency and throughput per run 
 - add additional-sampling-params 
-- capture input token distribution and save in results (mean, std) for analysis.
+- show input token distribution and save in results (mean, std) for analysis.
 - add flush_cache option
-- add warmpup steps
-- add apply_chat_template for multi-turn/conversational prompts
-- add prompt template 
-- add dataset: random, shared_prefix 
+- add warmpup steps (when kv/prefix caching test)
+- support usecases/workload: 
+    - multi-turn conversations
+    - one where output needs moderation/translation
+    - agentic with lots of tool use
+    - coding completions
 - maybe use uvicorn
-
+- model compilations: pytorch to JAX
+- attn: paged, multi-query, sliding-window
+- custom kernels: flashattn, flashinfer, marlin, exllama, HF kernel hub
+- try speculative decoding
+- try disaggregated inference
+- try model compression: pruning, distillation, quantization
+- find out influence of cuda graphs
+- capture gpu utilzation stats, memory, latency and throughput per run 
 ---
 
 ## 2️⃣ Dataset
@@ -32,8 +40,17 @@
 - support for single-instruction and conversations kind of dataset
 
 **TODOs:**
-- support multi-turn conversation kind of workload 
+
 - support for multi-lora
 - modality support: images, videos, audio 
-- add random dataset for stress testing/synthetic eval.
-- bring your own system prompt
+- add dataset: random, shared_prefix, structured outputs 
+- add apply_chat_template for multi-turn/conversational prompts
+- bring your own system prompt or prompt template
+
+---
+
+## 3️⃣ Broadly
+- latency-throughtput curve
+- add viz dashboard
+- traffic patterns and impact: input & output dimensions (mean, std)
+- deploy in diff hw: p4d, p5, g6e, g5, inf2

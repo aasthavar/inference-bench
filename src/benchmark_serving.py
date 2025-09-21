@@ -47,6 +47,9 @@ from utils import logger
 
 @dataclass
 class BenchmarkMetrics:
+    # duration
+    # failed_requests
+    # goodput (output throughput)
     completed: int
     total_input: int
     total_output: int
