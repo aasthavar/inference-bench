@@ -183,3 +183,10 @@ tasks:
     - backend-specific + general
     - demonstrate: top models in SLM for latency-sensitive usecase
 
+
+
+References:
+- serving file:
+    - https://github.com/NVIDIA/TensorRT-LLM/blob/main/tensorrt_llm/serve/scripts/benchmark_serving.py
+    - https://github.com/vllm-project/vllm/blob/200bbf92e8861e2458a6f90bca73f40cc3b1ad1f/benchmarks/benchmark_serving.py
+    - https://github.com/sgl-project/sglang/blob/8321f8e45e07a8539935145d1c76373e457ddc89/python/sglang/bench_serving.py#L653

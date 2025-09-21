@@ -14,7 +14,12 @@ TODOs:
 - get gpu utilzation stats, memory, latency and throughput per run
 - add additional-sampling-params
 - capture input token distribution - save this in results, and control input tokens:  tokens (mean, std)
-
+- add flush_cache
+- add warmpup steps
+- add apply_chat_template
+- add prompt template
+- add dataset: random, shared_prefix
+- maybe use uvicorn
 """
 
 import os
